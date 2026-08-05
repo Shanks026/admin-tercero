@@ -35,13 +35,14 @@ async function fetchClients({ search, plan, superadminId } = {}) {
   return results
 }
 
+// The subscription row comes from an RPC, not a direct table select:
+// agency_subscriptions' only RLS policy is workspace-scoped
+// (user_id = get_my_agency_user_id()), so a direct select for another agency's
+// row returns 200 + [] with no error. admin_get_client_detail is SECURITY
+// DEFINER + superadmin-gated and returns the whole row as jsonb.
 async function fetchClientDetail(userId) {
   const [subResult, prospectResult, authResult] = await Promise.all([
-    supabase
-      .from('agency_subscriptions')
-      .select('*')
-      .eq('user_id', userId)
-      .maybeSingle(),
+    supabase.rpc('admin_get_client_detail', { target_user_id: userId }),
     supabase
       .from('admin_prospects')
       .select('*')
