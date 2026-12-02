@@ -35,11 +35,11 @@ async function fetchClients({ search, plan, superadminId } = {}) {
   return results
 }
 
-// The subscription row comes from an RPC, not a direct table select:
-// agency_subscriptions' only RLS policy is workspace-scoped
-// (user_id = get_my_agency_user_id()), so a direct select for another agency's
-// row returns 200 + [] with no error. admin_get_client_detail is SECURITY
-// DEFINER + superadmin-gated and returns the whole row as jsonb.
+// The subscription row comes from an RPC, not a direct table select: the
+// agency tables' RLS is workspace-scoped (user_id = get_my_agency_user_id()),
+// so a direct select for another agency's row returns 200 + [] with no error.
+// admin_get_client_detail is SECURITY DEFINER + superadmin-gated and returns
+// the agency profile, plan and usage merged into one jsonb row.
 async function fetchClientDetail(userId) {
   const [subResult, prospectResult, authResult] = await Promise.all([
     adminDb.rpc('admin_get_client_detail', { target_user_id: userId }),
@@ -177,9 +177,10 @@ async function updateClientProspectStatus({ userId, status }) {
 }
 
 // All four subscription writes route through one superadmin-gated RPC,
-// admin_update_subscription(target_user_id, patch). The RPC strips protected
-// columns (user_id, created_at, current_storage_used, scheduled_for_deletion_at)
-// and forces updated_at = now(); every other column in the patch applies as-is.
+// admin_update_subscription(target_user_id, patch). It writes the agency plan
+// only: a profile or usage field in the patch is refused. It drops the
+// protected fields (user_id, created_at, updated_at, scheduled_for_deletion_at)
+// and forces updated_at = now(); every other plan field applies as-is.
 
 async function upgradePlan({ userId, plan }) {
   const config = PLAN_CONFIGS[plan]
