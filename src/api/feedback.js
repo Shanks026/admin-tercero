@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
+import { supabase, adminDb } from '@/lib/supabase'
 import { toast } from 'sonner'
 
 const KEYS = {
@@ -17,12 +17,16 @@ async function fetchFeedback() {
 
   const userIds = [...new Set(feedback.map((f) => f.workspace_user_id))]
 
-  const { data: subs } = await supabase
-    .from('agency_subscriptions')
-    .select('user_id, email, agency_name, plan_name, logo_url')
-    .in('user_id', userIds)
+  // Agency name, email and logo come from admin_get_clients (Tercero #237),
+  // which reads the agency profile and plan for every workspace. A direct
+  // table read would see only the Superadmin's own workspace under RLS.
+  const { data: agencies, error: agenciesError } = await adminDb.rpc('admin_get_clients')
+  if (agenciesError) throw agenciesError
 
-  const subMap = Object.fromEntries((subs || []).map((s) => [s.user_id, s]))
+  const wanted = new Set(userIds)
+  const subMap = Object.fromEntries(
+    (agencies || []).filter((a) => wanted.has(a.user_id)).map((a) => [a.user_id, a])
+  )
 
   return feedback.map((f) => ({
     ...f,
