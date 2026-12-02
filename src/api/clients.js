@@ -10,7 +10,7 @@ const KEYS = {
 // ─── Fetch ────────────────────────────────────────────────────────────────────
 
 async function fetchClients({ search, plan, superadminId } = {}) {
-  const { data, error } = await supabase.rpc('admin_get_clients')
+  const { data, error } = await adminDb.rpc('admin_get_clients')
   if (error) throw error
 
   let results = (data || []).filter(
@@ -42,13 +42,13 @@ async function fetchClients({ search, plan, superadminId } = {}) {
 // DEFINER + superadmin-gated and returns the whole row as jsonb.
 async function fetchClientDetail(userId) {
   const [subResult, prospectResult, authResult] = await Promise.all([
-    supabase.rpc('admin_get_client_detail', { target_user_id: userId }),
+    adminDb.rpc('admin_get_client_detail', { target_user_id: userId }),
     adminDb
       .from('admin_prospects')
       .select('*')
       .eq('tercero_user_id', userId)
       .maybeSingle(),
-    supabase.rpc('admin_get_user_auth_info', { target_user_id: userId }),
+    adminDb.rpc('admin_get_user_auth_info', { target_user_id: userId }),
   ])
 
   if (subResult.error) throw subResult.error
@@ -184,7 +184,7 @@ async function updateClientProspectStatus({ userId, status }) {
 async function upgradePlan({ userId, plan }) {
   const config = PLAN_CONFIGS[plan]
   if (!config) throw new Error(`Unknown plan: ${plan}`)
-  const { error } = await supabase.rpc('admin_update_subscription', {
+  const { error } = await adminDb.rpc('admin_update_subscription', {
     target_user_id: userId,
     patch: config,
   })
@@ -195,7 +195,7 @@ async function renewSubscription({ userId, billingCycle }) {
   const days = billingCycle === 'yearly' ? 365 : 30
   const endsAt = new Date()
   endsAt.setDate(endsAt.getDate() + days)
-  const { error } = await supabase.rpc('admin_update_subscription', {
+  const { error } = await adminDb.rpc('admin_update_subscription', {
     target_user_id: userId,
     patch: { subscription_ends_at: endsAt.toISOString(), is_active: true },
   })
@@ -203,7 +203,7 @@ async function renewSubscription({ userId, billingCycle }) {
 }
 
 async function toggleActive({ userId, isActive }) {
-  const { error } = await supabase.rpc('admin_update_subscription', {
+  const { error } = await adminDb.rpc('admin_update_subscription', {
     target_user_id: userId,
     patch: { is_active: isActive },
   })
@@ -211,7 +211,7 @@ async function toggleActive({ userId, isActive }) {
 }
 
 async function manualOverride({ userId, fields }) {
-  const { error } = await supabase.rpc('admin_update_subscription', {
+  const { error } = await adminDb.rpc('admin_update_subscription', {
     target_user_id: userId,
     patch: fields,
   })
@@ -234,7 +234,7 @@ async function manualOverride({ userId, fields }) {
 //                          running purgeWorkspace() on the single target workspace.
 
 async function scheduleDeletion({ userId, days = 14 }) {
-  const { data, error } = await supabase.rpc('admin_schedule_workspace_deletion', {
+  const { data, error } = await adminDb.rpc('admin_schedule_workspace_deletion', {
     target_user_id: userId,
     days,
   })
@@ -243,7 +243,7 @@ async function scheduleDeletion({ userId, days = 14 }) {
 }
 
 async function cancelDeletion(userId) {
-  const { error } = await supabase.rpc('admin_cancel_workspace_deletion', {
+  const { error } = await adminDb.rpc('admin_cancel_workspace_deletion', {
     target_user_id: userId,
   })
   if (error) throw error
