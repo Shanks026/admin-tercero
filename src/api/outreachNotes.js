@@ -1,11 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
+import { adminDb } from '@/lib/supabase'
 import { toast } from 'sonner'
 
 const KEY = ['admin', 'outreach-notes']
 
 async function fetchNotes() {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_outreach_notes')
     .select('*')
     .order('created_at', { ascending: false })
@@ -14,7 +14,7 @@ async function fetchNotes() {
 }
 
 async function createNote({ title, body }) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_outreach_notes')
     .insert({ title, body })
     .select()
@@ -24,7 +24,7 @@ async function createNote({ title, body }) {
 }
 
 async function updateNote({ id, title, body }) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_outreach_notes')
     .update({ title, body, updated_at: new Date().toISOString() })
     .eq('id', id)
@@ -35,7 +35,7 @@ async function updateNote({ id, title, body }) {
 }
 
 async function deleteNote(id) {
-  const { error } = await supabase
+  const { error } = await adminDb
     .from('admin_outreach_notes')
     .delete()
     .eq('id', id)

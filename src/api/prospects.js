@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
+import { adminDb } from '@/lib/supabase'
 import { toast } from 'sonner'
 
 // ─── Query keys ──────────────────────────────────────────────────────────────
@@ -13,7 +13,7 @@ const KEYS = {
 // ─── Fetch functions ──────────────────────────────────────────────────────────
 
 async function fetchProspects(filters = {}) {
-  let query = supabase
+  let query = adminDb
     .from('admin_prospects')
     .select('*, outreach_log:admin_outreach_log(note, contacted_at, channel)')
     .order('created_at', { ascending: false })
@@ -37,7 +37,7 @@ async function fetchProspects(filters = {}) {
 }
 
 async function fetchProspect(id) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_prospects')
     .select('*')
     .eq('id', id)
@@ -47,7 +47,7 @@ async function fetchProspect(id) {
 }
 
 async function fetchOutreachLog(prospectId) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_outreach_log')
     .select('*')
     .eq('prospect_id', prospectId)
@@ -59,7 +59,7 @@ async function fetchOutreachLog(prospectId) {
 // ─── Mutation functions ───────────────────────────────────────────────────────
 
 async function createProspect(values) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_prospects')
     .insert(values)
     .select()
@@ -69,7 +69,7 @@ async function createProspect(values) {
 }
 
 async function updateProspect({ id, ...values }) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_prospects')
     .update({ ...values, updated_at: new Date().toISOString() })
     .eq('id', id)
@@ -80,7 +80,7 @@ async function updateProspect({ id, ...values }) {
 }
 
 async function deleteProspect(id) {
-  const { error } = await supabase
+  const { error } = await adminDb
     .from('admin_prospects')
     .delete()
     .eq('id', id)
@@ -88,7 +88,7 @@ async function deleteProspect(id) {
 }
 
 async function addOutreachEntry({ prospect_id, channel, note, contacted_at }) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_outreach_log')
     .insert({ prospect_id, channel, note, contacted_at })
     .select()
@@ -98,7 +98,7 @@ async function addOutreachEntry({ prospect_id, channel, note, contacted_at }) {
 }
 
 async function bulkInsertProspects(rows) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_prospects')
     .insert(rows)
     .select()
@@ -107,7 +107,7 @@ async function bulkInsertProspects(rows) {
 }
 
 async function bulkDeleteProspects(ids) {
-  const { error } = await supabase
+  const { error } = await adminDb
     .from('admin_prospects')
     .delete()
     .in('id', ids)

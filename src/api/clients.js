@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
+import { supabase, adminDb } from '@/lib/supabase'
 import { toast } from 'sonner'
 
 const KEYS = {
@@ -43,7 +43,7 @@ async function fetchClients({ search, plan, superadminId } = {}) {
 async function fetchClientDetail(userId) {
   const [subResult, prospectResult, authResult] = await Promise.all([
     supabase.rpc('admin_get_client_detail', { target_user_id: userId }),
-    supabase
+    adminDb
       .from('admin_prospects')
       .select('*')
       .eq('tercero_user_id', userId)
@@ -75,7 +75,7 @@ async function fetchClientDetail(userId) {
 
 async function fetchClientOutreach(prospectId) {
   if (!prospectId) return []
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_outreach_log')
     .select('*')
     .eq('prospect_id', prospectId)
@@ -169,7 +169,7 @@ export const PLAN_CONFIGS = {
 // ─── Mutations ────────────────────────────────────────────────────────────────
 
 async function updateClientProspectStatus({ userId, status }) {
-  const { error } = await supabase
+  const { error } = await adminDb
     .from('admin_prospects')
     .update({ status, updated_at: new Date().toISOString() })
     .eq('tercero_user_id', userId)
