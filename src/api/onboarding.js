@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
+import { adminDb } from '@/lib/supabase'
 
 async function fetchClientOnboarding(userId) {
-  const { data, error } = await supabase.rpc('admin_get_client_onboarding', {
+  const { data, error } = await adminDb.rpc('admin_get_client_onboarding', {
     p_user_id: userId,
   })
   if (error) throw error
