@@ -1,10 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
+import { adminDb } from '@/lib/supabase'
 
 const KEY = (prospectId) => ['admin', 'prospect', 'activity', prospectId]
 
 async function fetchActivity(prospectId) {
-  const { data, error } = await supabase
+  const { data, error } = await adminDb
     .from('admin_prospect_activity')
     .select('*')
     .eq('prospect_id', prospectId)
@@ -14,7 +14,7 @@ async function fetchActivity(prospectId) {
 }
 
 async function logActivity({ prospectId, type = 'status_change', fromStatus, toStatus, note }) {
-  const { error } = await supabase.from('admin_prospect_activity').insert({
+  const { error } = await adminDb.from('admin_prospect_activity').insert({
     prospect_id: prospectId,
     type,
     from_status: fromStatus ?? null,
